@@ -1,0 +1,10 @@
+# NUNCA subir secretos, claves API ni bases de datos locales a GitHub
+.env
+.env.local
+.env.*.local
+node_modules/
+db/*.sqlite
+db/*.sqlite-wal
+db/*.sqlite-shm
+*.log
+.DS_Store
