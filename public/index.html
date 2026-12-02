@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#160A0D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Agro Finca Los Olivos — AgroNest Control Lácteo</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Lato', 'system-ui', 'sans-serif'],
+            display: ['Lato', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            marca: {
+              naranja: '#D86487',
+              acero: '#D86487',
+              hielo: '#EEAAC3',
+              negro: '#000000',
+              crema: '#FAF5F2',
+              blanco: '#FFFFFF'
+            },
+            rosa: {
+              700: '#76172C',
+              600: '#D86487',
+              500: '#D86487',
+              400: '#EEAAC3',
+              300: '#EEAAC3',
+              100: '#F1DFDD'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Librerías no bloqueantes -->
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body class="min-h-screen overflow-x-hidden selection:bg-marca-hielo selection:text-black">
+
+  <!-- FONDO AMBIENTAL LIGERO (SOLO ESCRITORIO) -->
+  <div class="ambient-bg-canvas no-print" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+  </div>
+
+  <!-- CÍRCULOS CINÉTICOS (SOLO ESCRITORIO CON RATÓN, SE PAUSAN AL REPOSAR) -->
+  <div id="kineticCirclesLayer" class="kinetic-circles-layer no-print" aria-hidden="true">
+    <div id="kineticWrapA" class="kinetic-circle-wrap" style="left: 26%; top: 18%;">
+      <div class="kinetic-circle kinetic-circle-a"></div>
+    </div>
+    <div id="kineticWrapB" class="kinetic-circle-wrap" style="left: 52%; top: 32%;">
+      <div class="kinetic-circle kinetic-circle-b"></div>
+    </div>
+  </div>
+  <div id="cursorClearVeil" class="cursor-clear-veil no-print" aria-hidden="true"></div>
+
+  <!-- NOTIFICACIONES FLOTANTES -->
+  <div id="toastContainer" class="fixed bottom-24 md:bottom-6 right-4 sm:right-5 z-[110] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"></div>
+
+  <!-- AVISO DE COOKIES -->
+  <div id="cookieConsentBanner" class="hidden fixed bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-[120] modal-vidrio rounded-[24px] p-4 sm:p-5 no-print transicion-vista" role="dialog" aria-label="Aviso de cookies">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <span class="w-9 h-9 rounded-full bg-rosa-300/20 text-rosa-300 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="cookie" class="w-4 h-4"></i>
+        </span>
+        <div class="space-y-0.5 text-left">
+          <p class="titulo-geo text-[13.5px] font-bold texto-principal">Uso de cookies</p>
+          <p class="text-[12px] texto-suave leading-snug">Usamos cookies seguras HttpOnly para proteger tu sesión entre vistas y guardar tus preferencias de apariencia.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="handleCookieConsent('essential')" class="btn-suave px-3.5 py-2 rounded-full text-[11.5px] font-bold cursor-pointer">Solo esenciales</button>
+        <button type="button" onclick="handleCookieConsent('accepted')" class="btn-primario px-4 py-2 rounded-full text-[11.5px] font-bold cursor-pointer">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 1. PORTADA DE INICIO DE SESIÓN (OPTIMIZADA PARA MÓVIL + TEMPORIZADOR)   -->
+  <!-- ======================================================================= -->
+  <section id="loginScreen" class="login-backdrop fixed inset-0 z-[95] grid grid-cols-1 lg:grid-cols-2 no-print">
+
+    <!-- Círculos cinéticos (ocultos en móvil vía CSS) -->
+    <div id="loginKineticLayer" class="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+      <div id="loginCircleA" class="kinetic-circle-wrap" style="left: 12%; top: 22%;">
+        <div class="kinetic-circle kinetic-circle-a"></div>
+      </div>
+      <div id="loginCircleB" class="kinetic-circle-wrap" style="left: 44%; top: 36%;">
+        <div class="kinetic-circle kinetic-circle-b"></div>
+      </div>
+      <div id="loginCursorVeil" class="cursor-clear-veil" style="position:absolute;"></div>
+    </div>
+
+    <!-- MITAD IZQUIERDA: MARCA (COMPACTA EN MÓVIL, COMPLETA EN ESCRITORIO) -->
+    <div class="relative z-10 flex flex-col justify-between p-5 sm:p-10 lg:p-12 lg:min-h-[100dvh]">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <img src="./logo.png" alt="Agro Finca Los Olivos" class="w-9 h-9 lg:hidden object-contain" />
+          <span class="titulo-geo login-title-color text-[18px] sm:text-[21px] font-black tracking-tight">Agro Finca Los Olivos<sup class="text-[11px] font-bold ml-0.5 text-rosa-400">®</sup></span>
+        </div>
+        <button type="button" onclick="toggleTheme()" class="lg:hidden login-brand-pill w-10 h-10 rounded-full flex items-center justify-center cursor-pointer" aria-label="Cambiar modo claro y oscuro">
+          <i data-lucide="moon" class="theme-icon-moon w-4 h-4"></i>
+          <i data-lucide="sun" class="theme-icon-sun hidden w-4 h-4 text-rosa-300"></i>
+        </button>
+      </div>
+
+      <div class="hidden lg:flex flex-col items-center justify-center my-auto py-4">
+        <div class="w-32 h-32 flex items-center justify-center p-2">
+          <img src="./logo.png" alt="AgroNest Finca" class="w-full h-full object-contain" />
+        </div>
+        <p class="mt-3 text-[12px] font-bold uppercase tracking-[0.22em] login-muted-color">Control Lácteo y Quesería</p>
+      </div>
+
+      <div class="hidden lg:flex items-center justify-between text-[11.5px] login-muted-color">
+        <span>© Agro Finca Los Olivos 2026 · Todos los derechos reservados.</span>
+        <span class="font-semibold">AgroNest Finca</span>
+      </div>
+    </div>
+
+    <!-- MITAD DERECHA: PANEL DE ACCESO -->
+    <div class="relative z-10 flex items-center lg:items-stretch p-4 pt-1 sm:p-5 lg:p-6">
+      <div id="loginArchCard" class="login-split-panel login-content-stagger relative w-full flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+
+        <div class="flex items-center justify-between lg:justify-end gap-3">
+          <span class="lg:hidden text-[11px] font-semibold login-muted-color">Control Lácteo · Acceso Seguro</span>
+          <button type="button" onclick="toggleTheme()" class="hidden lg:inline-flex w-9 h-9 rounded-full login-brand-pill items-center justify-center hover:scale-105 transition cursor-pointer" title="Modo claro / oscuro" aria-label="Modo claro / oscuro">
+            <i data-lucide="moon" class="theme-icon-moon w-4 h-4"></i>
+            <i data-lucide="sun" class="theme-icon-sun hidden w-4 h-4 text-rosa-300"></i>
+          </button>
+        </div>
+
+        <form id="systemLoginForm" onsubmit="handleSystemLogin(event)" class="w-full my-auto py-5 sm:py-8 flex flex-col justify-between gap-7" autocomplete="on">
+          <div class="space-y-6 sm:space-y-8">
+            <div class="space-y-1.5">
+              <h1 class="titulo-geo login-title-color text-[32px] sm:text-[44px] font-normal tracking-tight leading-none">Iniciar sesión</h1>
+            </div>
+
+            <!-- Aviso si se abre sin servidor Node.js -->
+            <div id="backendOfflineBanner" class="hidden rounded-2xl bg-rosa-700/20 border border-rosa-400/40 p-3.5 text-[12px] login-title-color space-y-1">
+              <p class="font-bold flex items-center gap-1.5"><i data-lucide="server-off" class="w-4 h-4 text-rosa-400 shrink-0"></i> Servidor backend no detectado</p>
+              <p class="opacity-85 leading-snug">Para que las cuentas funcionen en todos los navegadores, escanear con Gemini 3.5 Flash y enviar alertas a WhatsApp/Gmail, ejecuta <code class="font-mono font-bold">npm start</code> y abre <code class="font-mono font-bold">http://localhost:4000</code>.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
+              <div class="space-y-1.5">
+                <label for="loginUsername" class="block text-[11px] font-bold tracking-wide login-muted-color">Usuario</label>
+                <input
+                  type="text"
+                  id="loginUsername"
+                  required
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                  autocomplete="username"
+                  placeholder="Usuario"
+                  class="login-underline-input w-full py-2.5 text-[16px] font-semibold outline-none"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="loginPassword" class="block text-[11px] font-bold tracking-wide login-muted-color">Contraseña</label>
+                <div class="relative">
+                  <input
+                    type="password"
+                    id="loginPassword"
+                    required
+                    autocomplete="current-password"
+                    placeholder="••••••••••"
+                    class="login-underline-input w-full py-2.5 pr-10 text-[16px] font-semibold outline-none"
+                  />
+                  <button type="button" onclick="togglePasswordVisibility()" class="absolute right-0 top-1/2 -translate-y-1/2 login-icon-color hover:text-rosa-300 transition cursor-pointer p-1.5" aria-label="Mostrar u ocultar contraseña">
+                    <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TEMPORIZADOR EN VIVO DE BLOQUEO TEMPORAL -->
+            <div id="lockoutCountdownCard" class="hidden lockout-timer-box p-4 space-y-2.5" role="alert" aria-live="polite">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-9 h-9 rounded-full bg-rosa-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-[12.5px] font-black login-title-color leading-tight">Bloqueo temporal activo</p>
+                    <p class="text-[11px] login-muted-color mt-0.5">Demasiados intentos fallidos. Tiempo restante:</p>
+                  </div>
+                </div>
+                <span id="lockoutTimerText" class="cifra-destacada text-[24px] font-black text-rosa-400 shrink-0">02:00</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-black/20 dark:bg-white/10 overflow-hidden">
+                <div id="lockoutProgressBar" class="h-full bg-rosa-400 rounded-full transition-all duration-300" style="width: 100%;"></div>
+              </div>
+              <p class="text-[11px] login-muted-color">Cuando llegue a 00:00 el acceso se habilitará automáticamente.</p>
+            </div>
+
+            <p id="loginErrorMsg" class="hidden text-[12.5px] font-bold text-rosa-400"></p>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 gap-3">
+            <span class="text-[11px] login-muted-color lg:hidden">© Agro Finca Los Olivos 2026</span>
+            <span class="hidden lg:inline"></span>
+            <button
+              type="submit"
+              id="loginSubmitBtn"
+              class="login-circle-submit rounded-2xl px-8 sm:px-10 py-3.5 font-display font-bold text-[14px] tracking-[0.05em] text-white flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[46px]"
+            >
+              <span id="loginSubmitLabel">Entrar</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </form>
+
+        <div class="h-1"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- 2. PANEL PRINCIPAL (ADMINISTRADOR / PROGRAMADOR)                        -->
+  <!-- ======================================================================= -->
+  <div id="adminAppShell" class="hidden max-w-[1380px] mx-auto px-3 sm:px-6 py-3 sm:py-6">
+    <div class="flex flex-col md:flex-row gap-5 lg:gap-7 items-start">
+
+      <!-- DOCK LATERAL ESCRITORIO -->
+      <aside id="desktopDockAside" class="hidden md:flex flex-col items-center justify-between sticky top-6 h-[calc(100vh-3rem)] shrink-0 z-40 no-print">
+        <div class="flex flex-col items-center gap-2">
+          <button onclick="scrollToTopSlow()" class="rail-btn w-12 h-12 rounded-full bg-white/95 flex items-center justify-center p-1.5 hover:scale-105 transition cursor-pointer" title="AgroNest Finca">
+            <img src="./logo.png" alt="AgroNest Finca" class="w-full h-full object-contain" />
+            <span class="rail-tooltip">Agro Finca Los Olivos</span>
+          </button>
+          <button onclick="toggleDockCollapsed()" id="dockCollapseBtn" class="rail-btn btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" title="Recoger o mostrar panel">
+            <i data-lucide="chevron-up" id="dockCollapseIcon" class="w-4 h-4 transition-transform duration-300"></i>
+            <span id="dockCollapseTooltip" class="rail-tooltip">Recoger panel</span>
+          </button>
+        </div>
+
+        <nav id="desktopRailNav" class="rail-vidrio rounded-full py-2.5 px-2 flex flex-col items-center gap-2 transition-all duration-300 origin-top">
+          <button onclick="switchAdminView('overview', true)" data-tab="overview" class="rail-btn w-11 h-11 rounded-full bg-white text-[#4A202A] flex items-center justify-center transition cursor-pointer">
+            <i data-lucide="layout-grid" class="w-[18px] h-[18px]"></i>
+            <span class="rail-tooltip">Actividad</span>
+          </button>
+
+          <button onclick="switchAdminView('mensual', true)" data-tab="mensual" class="rail-btn w-11 h-11 rounded-full bg-rosa-300/20 text-[#F1DFDD] hover:bg-rosa-300/40 flex items-center justify-center transition cursor-pointer">
+            <i data-lucide="pie-chart" class="w-[18px] h-[18px]"></i>
+            <span class="rail-tooltip">Resumen Mensual</span>
+          </button>
+
+          <button onclick="switchAdminView('queseria', true)" data-tab="queseria" class="rail-btn w-11 h-11 rounded-full bg-rosa-300/20 text-[#F1DFDD] hover:bg-rosa-300/40 flex items-center justify-center transition cursor-pointer">
+            <i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i>
+            <span class="rail-tooltip">Quesería</span>
+          </button>
+
+          <button onclick="switchAdminView('calcqueso', true)" data-tab="calcqueso" class="rail-btn w-11 h-11 rounded-full bg-rosa-300/20 text-[#F1DFDD] hover:bg-rosa-300/40 flex items-center justify-center transition cursor-pointer">
+            <i data-lucide="calculator" class="w-[18px] h-[18px]"></i>
+            <span class="rail-tooltip">Calculadora Quesera</span>
+          </button>
+
+          <button onclick="toggleDockMoreMenu()" id="dockMoreToggleBtn" class="rail-btn w-11 h-11 rounded-full bg-rosa-300/25 text-[#F1DFDD] hover:bg-rosa-400/50 flex items-center justify-center transition cursor-pointer" aria-expanded="false" aria-label="Mostrar más secciones">
+            <i data-lucide="plus" id="dockMorePlusIcon" class="dock-plus-icon w-[18px] h-[18px]"></i>
+            <span id="railPendingBadge" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#4A202A] text-[10px] font-black flex items-center justify-center">3</span>
+            <span class="rail-tooltip">Más opciones</span>
+          </button>
+
+          <div id="dockMoreDrawer" class="dock-more-drawer flex flex-col items-center gap-2">
+            <button onclick="switchAdminView('escaner', true)" data-tab="escaner" class="rail-btn w-10 h-10 rounded-full bg-white/10 text-[#F1DFDD] hover:bg-rosa-300/40 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="sparkles" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">AgroNest IA</span>
+            </button>
+
+            <button onclick="switchAdminView('rebano', true)" data-tab="rebano" class="rail-btn w-10 h-10 rounded-full bg-white/10 text-[#F1DFDD] hover:bg-white/25 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="clipboard-list" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">Rebaño</span>
+            </button>
+
+            <button onclick="switchAdminView('aprobaciones', true)" data-tab="aprobaciones" class="rail-btn w-10 h-10 rounded-full bg-white/10 text-[#F1DFDD] hover:bg-white/25 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="check-circle-2" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">Aprobaciones</span>
+            </button>
+
+            <button onclick="switchAdminView('auditoria', true)" data-tab="auditoria" class="rail-btn w-10 h-10 rounded-full bg-white/10 text-[#F1DFDD] hover:bg-white/25 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="shield-check" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">Auditoría</span>
+            </button>
+
+            <button onclick="generatePlanillaPDFNow()" data-tab="planillas" class="rail-btn w-10 h-10 rounded-full bg-white/10 text-[#F1DFDD] hover:bg-rosa-400/50 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="file-down" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">Resumen PDF</span>
+            </button>
+
+            <button onclick="switchAdminView('sistema', true)" data-tab="sistema" id="railSistemaBtn" class="hidden rail-btn w-10 h-10 rounded-full bg-white/10 text-rosa-100 hover:bg-white/25 flex items-center justify-center transition cursor-pointer">
+              <i data-lucide="terminal" class="w-[17px] h-[17px]"></i>
+              <span class="rail-tooltip">Sistema</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="h-4"></div>
+      </aside>
+
+      <!-- ÁREA PRINCIPAL -->
+      <div class="flex-1 min-w-0 w-full space-y-5">
+
+        <!-- BARRA SUPERIOR -->
+        <header id="stickyTopBar" class="sticky-barra sticky top-2 sm:top-3 z-30 py-2 px-1.5 rounded-[24px] no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+
+            <div class="flex items-center justify-between w-full md:hidden pb-1">
+              <button onclick="scrollToTopSlow()" class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-full bg-white/95 flex items-center justify-center p-1 shrink-0">
+                  <img src="./logo.png" alt="AgroNest Finca" class="w-full h-full object-contain" />
+                </span>
+                <div class="text-left min-w-0">
+                  <p class="titulo-geo text-[14.5px] font-bold texto-principal leading-none truncate">Agro Finca Los Olivos</p>
+                  <p id="mobileUserRoleLabel" class="text-[11px] texto-suave mt-0.5 truncate">Administradora</p>
+                </div>
+              </button>
+              <button type="button" onclick="toggleProfileMenu(event)" class="btn-suave px-3.5 h-10 rounded-full flex items-center gap-1.5 text-[12px] font-bold cursor-pointer shrink-0" aria-label="Abrir perfil y opciones">
+                <i data-lucide="user" class="w-4 h-4"></i>
+                <span>Perfil</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3 flex-1 min-w-[200px] md:max-w-md">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 texto-suave absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="search"
+                  id="globalSearchInput"
+                  oninput="handleSearch(this.value)"
+                  placeholder="Buscar fecha, vaca o responsable..."
+                  class="campo-ui w-full rounded-full pl-11 pr-4 py-2.5 text-[13.5px] font-medium outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="relative hidden md:block">
+              <button type="button" id="profileMenuTrigger" onclick="toggleProfileMenu(event)" class="btn-suave flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full cursor-pointer" aria-expanded="false">
+                <span id="activeUserInitials" class="w-7 h-7 rounded-full bg-rosa-300 text-[#4A202A] text-[11px] font-black flex items-center justify-center">CR</span>
+                <div class="text-left leading-tight">
+                  <p id="activeUserName" class="text-[12px] font-bold texto-principal">Carmen Roca</p>
+                  <p id="activeUserRole" class="text-[10.5px] texto-suave">Administradora</p>
+                </div>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 texto-suave ml-0.5"></i>
+              </button>
+            </div>
+
+            <div id="profileDropdownMenu" class="hidden fixed right-4 sm:right-8 top-16 sm:top-20 z-[75] modal-vidrio rounded-[24px] w-64 p-2.5 space-y-1 text-[13px] transicion-vista">
+              <div class="px-3 py-2 border-b act-stat-divider mb-1">
+                <p id="profileMenuName" class="font-bold texto-principal leading-tight">Carmen Roca</p>
+                <p id="profileMenuRole" class="text-[11px] texto-suave mt-0.5">Administradora</p>
+              </div>
+              <button type="button" onclick="closeProfileMenu(); openModal('styleStudioModal');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl texto-principal hover:bg-white/10 transition text-left font-semibold cursor-pointer">
+                <i data-lucide="palette" class="w-4 h-4 text-rosa-300 shrink-0"></i>
+                <span>Apariencia y Tipografía</span>
+              </button>
+              <button type="button" onclick="toggleTheme()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl texto-principal hover:bg-white/10 transition text-left font-semibold cursor-pointer">
+                <i data-lucide="moon" class="theme-icon-moon w-4 h-4 shrink-0"></i>
+                <i data-lucide="sun" class="theme-icon-sun hidden w-4 h-4 text-rosa-300 shrink-0"></i>
+                <span>Cambiar Modo Claro / Oscuro</span>
+              </button>
+              <button type="button" onclick="closeProfileMenu(); openWhatsappModal('diario');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl texto-principal hover:bg-white/10 transition text-left font-semibold cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4 text-rosa-300 shrink-0"></i>
+                <span>Alertas WhatsApp / Gmail</span>
+              </button>
+              <button type="button" onclick="closeProfileMenu(); openFinancialModal();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl texto-principal hover:bg-white/10 transition text-left font-semibold cursor-pointer">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-rosa-300 shrink-0"></i>
+                <span>Precio y Costos</span>
+              </button>
+              <div class="pt-1 mt-1 border-t act-stat-divider">
+                <button type="button" onclick="closeProfileMenu(); logoutUser();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rosa-400 hover:bg-white/10 transition text-left font-bold cursor-pointer">
+                  <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                  <span>Cerrar sesión</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- VISTAS DE CONTENIDO -->
+        <main id="adminMainViewport" class="space-y-6 pb-24 md:pb-10">
+
+          <!-- SECCIÓN 1: ACTIVIDAD -->
+          <section id="admin-view-overview" class="space-y-7 transicion-vista scroll-mt-24">
+            <div class="act-stagger-1 flex flex-wrap items-end justify-between gap-3 px-1">
+              <div>
+                <h1 class="titulo-geo text-2xl sm:text-[36px] font-black tracking-tight uppercase texto-principal leading-none">ACTIVIDAD</h1>
+                <p id="ringContextLabel" class="text-[12.5px] font-normal texto-suave mt-1.5">Meta del período: 550 LT</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <select id="barMetricSelect" onchange="setBarMetric(this.value)" class="campo-ui flex-1 sm:flex-none rounded-full px-3.5 py-2 text-[12px] font-bold outline-none cursor-pointer">
+                  <option value="leche">Barras: Leche (LT)</option>
+                  <option value="queso">Barras: Queso (Kg)</option>
+                </select>
+                <select id="periodSelect" onchange="setPeriodFilter(this.value)" class="campo-ui flex-1 sm:flex-none rounded-full px-4 py-2 text-[12px] font-bold outline-none cursor-pointer">
+                  <option value="week5">Última Semana (20–26 Nov)</option>
+                  <option value="week4">Semana 4 (13–19 Nov)</option>
+                  <option value="nov">Noviembre 2026</option>
+                  <option value="oct">Octubre 2026</option>
+                  <option value="all">Ciclo Completo (5 Semanas)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="act-stagger-2 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center py-1 px-1">
+              <div class="lg:col-span-6 flex flex-col items-center space-y-3">
+                <div id="weeklyHatchedBars" class="w-full max-w-[420px] grid grid-cols-7 gap-2 sm:gap-3.5 items-end pt-2"></div>
+                <div class="text-center space-y-0.5">
+                  <p class="text-[12.5px] font-bold texto-principal tracking-wide">Estadística de la semana</p>
+                  <p id="barSelectedHint" class="text-[11px] texto-suave">Toca cualquier día para ver el detalle del lote</p>
+                </div>
+              </div>
+
+              <div class="lg:col-span-6 flex flex-col sm:flex-row items-center justify-center gap-6">
+                <div class="flex flex-col items-center space-y-3">
+                  <div class="relative w-[184px] h-[184px] sm:w-[210px] sm:h-[210px] flex items-center justify-center">
+                    <svg class="w-full h-full -rotate-90 overflow-visible" viewBox="0 0 200 200">
+                      <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(241,223,221,0.22)" stroke-width="14" />
+                      <circle id="progressRingArc" cx="100" cy="100" r="88" fill="none" stroke="#EEAAC3" stroke-width="14" stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="28" style="transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1);" />
+                      <g id="progressRingIndicatorGroup" style="transform-origin: 100px 100px; transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);">
+                        <circle cx="188" cy="100" r="7.5" fill="#FFFFFF" stroke="#76172C" stroke-width="3" />
+                      </g>
+                    </svg>
+                    <div class="milk-ring-inner absolute w-[144px] h-[144px] sm:w-[164px] sm:h-[164px] rounded-full flex flex-col items-center justify-center text-center px-3">
+                      <span id="ringMainNumber" class="cifra-destacada text-[30px] sm:text-[36px] font-black leading-none text-[#16050D]">523 LT</span>
+                      <span id="ringGoalSub" class="text-[11px] font-bold text-[#6B4D59] mt-1.5">/ 550 LT</span>
+                      <span id="statGoalPct" class="mt-1 px-2.5 py-0.5 rounded-full bg-rosa-100 text-rosa-700 text-[10.5px] font-black">95%</span>
+                    </div>
+                  </div>
+                  <p class="text-[12.5px] font-bold texto-principal tracking-wide">Leche reunida por semana</p>
+                </div>
+
+                <div class="grid grid-cols-3 sm:grid-cols-1 gap-3 text-[13px] w-full sm:w-auto sm:min-w-[165px] border-t sm:border-t-0 sm:border-l act-stat-divider pt-4 sm:pt-0 sm:pl-6 text-center sm:text-left">
+                  <div>
+                    <p class="text-[10.5px] uppercase tracking-wider texto-suave">Queso</p>
+                    <p id="statCheeseTotal" class="text-[16px] sm:text-[18px] font-black texto-principal mt-0.5">65.02 Kg</p>
+                  </div>
+                  <div>
+                    <p class="text-[10.5px] uppercase tracking-wider texto-suave">Rendimiento</p>
+                    <p id="statYieldAvg" class="text-[16px] sm:text-[18px] font-black texto-principal mt-0.5">8.04 LT/Kg</p>
+                  </div>
+                  <div>
+                    <p class="text-[10.5px] uppercase tracking-wider texto-suave">Ingreso</p>
+                    <p id="statRevenueTotal" class="text-[16px] sm:text-[18px] font-black text-rosa-300 mt-0.5">$274.55</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="act-stagger-3 grid grid-cols-1 md:grid-cols-3 text-center py-2">
+              <div class="px-4 py-3 md:border-r act-stat-divider">
+                <p class="text-[12.5px] font-bold texto-principal">Rango de rendimiento (LT/KG)</p>
+                <p id="kpiBestWorst" class="cifra-destacada text-[22px] sm:text-[24px] font-black texto-principal mt-1">—</p>
+                <p id="kpiBestWorstSub" class="text-[11.5px] texto-suave mt-1">—</p>
+              </div>
+              <div class="px-4 py-3 border-t md:border-t-0 md:border-r act-stat-divider">
+                <p class="text-[12.5px] font-bold texto-principal">Promedio por Vaca</p>
+                <p id="kpiAvgCow" class="cifra-destacada text-[22px] sm:text-[24px] font-black texto-principal mt-1">—</p>
+                <p id="kpiAvgCowSub" class="text-[11.5px] texto-suave mt-1">—</p>
+              </div>
+              <div class="px-4 py-3 border-t md:border-t-0 act-stat-divider">
+                <p class="text-[12.5px] font-bold texto-principal">Utilidad Neta Estimada</p>
+                <p id="kpiNetProfit" class="cifra-destacada text-[22px] sm:text-[24px] font-black text-rosa-300 mt-1">—</p>
+                <p id="kpiNetProfitSub" class="text-[11.5px] texto-suave mt-1">—</p>
+              </div>
+            </div>
+
+            <div class="act-stagger-4 space-y-4 px-1">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b-2 act-stat-divider">
+                <div>
+                  <h2 class="titulo-geo text-lg sm:text-xl font-black uppercase tracking-wider texto-principal">REGISTRO SEMANAL</h2>
+                  <p class="text-[11.5px] texto-suave mt-0.5">Selecciona cualquier jornada para ver su trazabilidad abajo.</p>
+                </div>
+                <select id="overviewRespFilter" onchange="renderOverviewTable()" class="rounded-full px-4 py-2 bg-rosa-300/90 text-[#16050D] text-[12px] font-bold outline-none cursor-pointer">
+                  <option value="ALL">Todos los responsables</option>
+                  <option value="Victor Sobrino">Victor Sobrino</option>
+                  <option value="Sr. Jonny">Sr. Jonny</option>
+                  <option value="Consumo Finca">Consumo Finca</option>
+                  <option value="Pendiente">Pendiente</option>
+                </select>
+              </div>
+
+              <div class="hidden sm:block overflow-x-auto">
+                <table class="w-full text-left border-collapse text-[13px]">
+                  <thead>
+                    <tr class="border-b act-stat-divider text-[10.5px] uppercase tracking-wider texto-suave">
+                      <th class="py-2.5 px-2 font-bold">Jornada</th>
+                      <th class="py-2.5 px-2 font-bold text-center">Responsable</th>
+                      <th class="py-2.5 px-2 font-bold text-right">Leche</th>
+                      <th class="py-2.5 px-2 font-bold text-right">Queso</th>
+                      <th class="py-2.5 px-2 font-bold text-center">Rendimiento</th>
+                      <th class="py-2.5 px-2 font-bold text-right">Hora</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewCheeseTable"></tbody>
+                </table>
+              </div>
+
+              <div id="overviewCheeseCardsMobile" class="sm:hidden divide-y act-stat-divider"></div>
+            </div>
+
+            <div id="lotDetailAnchor" class="panel-vidrio space-y-6 scroll-mt-24">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b act-stat-divider">
+                <div class="space-y-1">
+                  <p class="text-[10.5px] font-bold uppercase tracking-[0.14em] text-rosa-300">Detalle de Jornada</p>
+                  <h3 id="detailLotTitle" class="titulo-geo text-xl sm:text-2xl font-black texto-principal leading-tight">—</h3>
+                </div>
+                <span id="detailLotBadge" class="px-3.5 py-1 rounded-full text-[11px] font-black bg-rosa-100 text-[#4A202A] shrink-0">Óptimo</span>
+              </div>
+
+              <div class="grid grid-cols-2 items-center py-1">
+                <div class="pr-4 sm:pr-6 border-r act-stat-divider">
+                  <p class="text-[11px] uppercase tracking-wider texto-suave">Leche procesada</p>
+                  <p id="detailMilk" class="cifra-destacada text-2xl sm:text-3xl font-black texto-principal mt-1">—</p>
+                </div>
+                <div class="pl-4 sm:pl-6">
+                  <p class="text-[11px] uppercase tracking-wider texto-suave">Queso obtenido</p>
+                  <p id="detailCheese" class="cifra-destacada text-2xl sm:text-3xl font-black text-rosa-300 mt-1">—</p>
+                </div>
+              </div>
+
+              <div id="detailMetaRows" class="text-[12.5px]"></div>
+
+              <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+                <button onclick="openCorrectionFromDetail()" class="btn-suave py-2.5 px-5 rounded-full text-[12.5px] font-bold cursor-pointer text-center">Solicitar Ajuste</button>
+                <button onclick="openWhatsappModal('diario')" class="py-2.5 px-6 rounded-full bg-rosa-300 hover:bg-white text-[#4A202A] text-[12.5px] font-black transition cursor-pointer text-center">Enviar Cierre</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 2: RESUMEN MENSUAL -->
+          <section id="admin-view-mensual" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Resumen Mensual</h2>
+                  <p class="text-[13px] texto-suave mt-1.5">Auditoría consolidada del 23 de octubre al 26 de noviembre de 2026 (5 semanas) y pesajes hasta el 27/11.</p>
+                </div>
+                <button onclick="openWhatsappModal('mensual')" class="btn-primario px-4 py-2.5 rounded-full text-[12.5px] font-bold flex items-center gap-2 cursor-pointer">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Enviar Reporte Mensual</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+                <div class="subtarjeta-vidrio p-4"><p class="text-[11px] texto-suave">Leche Total</p><p id="mTotalMilk" class="cifra-destacada text-2xl sm:text-3xl font-bold texto-principal mt-1">—</p><p id="mAvgDailyMilk" class="text-[11px] texto-suave mt-0.5">—</p></div>
+                <div class="subtarjeta-vidrio p-4"><p class="text-[11px] texto-suave">Queso Comercial</p><p id="mTotalCheese" class="cifra-destacada text-2xl sm:text-3xl font-bold texto-principal mt-1">—</p><p id="mInternalCheese" class="text-[11px] texto-suave mt-0.5">—</p></div>
+                <div class="subtarjeta-vidrio p-4"><p class="text-[11px] texto-suave">Rendimiento Prom.</p><p id="mAvgYield" class="cifra-destacada text-2xl sm:text-3xl font-bold texto-principal mt-1">—</p><p class="text-[11px] texto-suave mt-0.5">Meta ≤ 8.00 LT/Kg</p></div>
+                <div class="subtarjeta-vidrio p-4"><p class="text-[11px] texto-suave">Ingreso Comercial</p><p id="mRevenue" class="cifra-destacada text-2xl sm:text-3xl font-bold text-marca-acero mt-1">—</p><p id="mNetAfterFixed" class="text-[11px] texto-suave mt-0.5">—</p></div>
+                <div class="subtarjeta-vidrio p-4 col-span-2 lg:col-span-1"><p class="text-[11px] texto-suave">Cobertura Datos</p><p id="mCoverage" class="cifra-destacada text-2xl sm:text-3xl font-bold text-marca-naranja mt-1">—</p><p class="text-[11px] texto-suave mt-0.5">5 semanas · 3 faltantes Sem 3</p></div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 subtarjeta-vidrio p-4 space-y-4">
+                  <h3 class="titulo-geo text-lg font-bold texto-principal">Evolución por Semana (5 Semanas)</h3>
+                  <div class="h-60 w-full"><canvas id="monthlyWeeklyChart"></canvas></div>
+                  <div id="monthlyWeeksMiniGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-4">
+                  <div class="subtarjeta-vidrio p-4 space-y-3">
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Despacho por Responsable</h3>
+                    <div id="monthlyDispatchBreakdown" class="space-y-2.5"></div>
+                  </div>
+                  <div class="subtarjeta-vidrio p-4 space-y-3">
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Auditoría Balanza Maxi House</h3>
+                    <div id="monthlyScaleAuditList" class="space-y-2"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="titulo-geo text-lg font-bold texto-principal">Hallazgos Clave del Mes</h3>
+                <div id="monthlyTimelineGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="titulo-geo text-lg font-bold texto-principal">Matriz Evolutiva del Rebaño (06/11 → 13/11 → 20/11 → 27/11)</h3>
+                <div class="hidden sm:block overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-[13px]">
+                    <thead>
+                      <tr class="border-b borde-suave text-[11px] uppercase tracking-wider texto-suave">
+                        <th class="py-3 px-3">Arete</th><th class="py-3 px-3">Nombre</th>
+                        <th class="py-3 px-3 text-center">06/11</th><th class="py-3 px-3 text-center">13/11</th>
+                        <th class="py-3 px-3 text-center">20/11</th><th class="py-3 px-3 text-center">27/11</th>
+                        <th class="py-3 px-3 text-center">Tendencia</th><th class="py-3 px-3">Diagnóstico</th>
+                      </tr>
+                    </thead>
+                    <tbody id="monthlyCowEvolutionBody"></tbody>
+                  </table>
+                </div>
+                <div id="monthlyCowCardsMobile" class="sm:hidden space-y-2.5"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 3: QUESERÍA -->
+          <section id="admin-view-queseria" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-6">
+              <div>
+                <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Control de Quesería</h2>
+                <p class="text-[13px] texto-suave mt-1.5">Historial completo de leche procesada, queso obtenido y eficiencia diaria.</p>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="subtarjeta-vidrio p-4 space-y-3">
+                  <h3 class="titulo-geo text-base font-bold texto-principal">Leche (LT) vs. Queso (Kg)</h3>
+                  <div class="h-60 w-full"><canvas id="queseriaMainChart"></canvas></div>
+                </div>
+                <div class="subtarjeta-vidrio p-4 space-y-3">
+                  <h3 class="titulo-geo text-base font-bold texto-principal">Curva de Rendimiento (Umbral 8.30 LT/Kg)</h3>
+                  <div class="h-60 w-full"><canvas id="queseriaYieldChart"></canvas></div>
+                </div>
+              </div>
+              <div class="hidden sm:block overflow-x-auto">
+                <table class="w-full text-left border-collapse text-[13px]">
+                  <thead>
+                    <tr class="border-b borde-suave text-[11px] uppercase tracking-wider texto-suave">
+                      <th class="py-3 px-3">Día</th><th class="py-3 px-3">Fecha</th><th class="py-3 px-3 text-center">Vacas</th>
+                      <th class="py-3 px-3 text-right">Leche</th><th class="py-3 px-3 text-right">Queso</th>
+                      <th class="py-3 px-3 text-center">Rendimiento</th><th class="py-3 px-3">Responsable</th><th class="py-3 px-3 text-right">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fullCheeseTableBody"></tbody>
+                </table>
+              </div>
+              <div id="fullCheeseCardsMobile" class="sm:hidden space-y-2.5"></div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 3B: CALCULADORA QUESERA -->
+          <section id="admin-view-calcqueso" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div id="adminCalcMount"></div>
+          </section>
+
+          <!-- SECCIÓN 3C: CHATBOT Y ESCÁNER IA (GEMINI 3.5 FLASH) -->
+          <section id="admin-view-escaner" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div id="adminScannerMount"></div>
+          </section>
+
+          <!-- SECCIÓN 4: REBAÑO -->
+          <section id="admin-view-rebano" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Rebaño en Ordeño</h2>
+                  <p class="text-[13px] texto-suave mt-1.5">Pesajes individuales por fecha, aviso de secado y herrado del 27/11/26.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <select id="weighingDateSelect" onchange="switchWeighingDate()" class="campo-ui flex-1 sm:flex-none rounded-full px-4 py-2 text-[12.5px] font-semibold outline-none cursor-pointer">
+                    <option value="27/11/26">Pesaje 27/11/26 (Último · 100 LT)</option>
+                    <option value="20/11/26">Pesaje 20/11/26</option>
+                    <option value="13/11/26">Pesaje 13/11/26</option>
+                    <option value="06/11/26">Pesaje 06/11/26</option>
+                  </select>
+                  <select id="herdTierFilter" onchange="renderHerdTable()" class="campo-ui flex-1 sm:flex-none rounded-full px-4 py-2 text-[12.5px] font-semibold outline-none cursor-pointer">
+                    <option value="ALL">Todas las categorías</option>
+                    <option value="HIGH">Alta (≥ 5 LT)</option>
+                    <option value="MID">Media (3 – 4 LT)</option>
+                    <option value="LOW">Baja (≤ 2 LT)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="herdStatsBar" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 subtarjeta-vidrio p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 class="titulo-geo text-base font-bold texto-principal">Evolución de Pesajes del Rebaño</h3>
+                      <p class="text-[11.5px] texto-suave">Total de leche (LT) y promedio por vaca en los 4 cortes.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-marca-hielo text-black text-[11px] font-bold">+44.9% el 27/11</span>
+                  </div>
+                  <div class="h-56 w-full"><canvas id="herdWeighingChart"></canvas></div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-3.5">
+                  <div class="subtarjeta-vidrio p-4 space-y-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-marca-naranja text-white text-[10.5px] font-bold">Aviso Secado · 27/11</span>
+                    <p class="text-[13px] font-bold texto-principal">Último ordeño reportado hoy</p>
+                    <ul class="text-[12px] texto-suave space-y-1">
+                      <li>• <strong class="texto-principal">#22008 Bella (5 LT):</strong> pasa a secado.</li>
+                      <li>• <strong class="text-marca-naranja">#28028 (Verificar):</strong> no existe en lista; si es error por <strong class="texto-principal">#18028 Zamura (9 LT)</strong>, la finca bajaría <strong class="texto-principal">-14 LT/día</strong> (~1.75 Kg queso/día).</li>
+                    </ul>
+                  </div>
+
+                  <div class="subtarjeta-vidrio p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[13px] font-bold texto-principal">Herrado de Becerros · 27/11/26</p>
+                      <span class="px-2.5 py-0.5 rounded-full bg-marca-hielo text-black text-[11px] font-bold">10 Total</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 text-[11.5px]">
+                      <div class="panel-vidrio rounded-2xl p-2.5">
+                        <p class="font-bold texto-principal mb-1">Hembras (7)</p>
+                        <p class="font-mono texto-suave leading-relaxed">6005, 6006, 6007, 6008, 6009, 6010, 6011</p>
+                      </div>
+                      <div class="panel-vidrio rounded-2xl p-2.5">
+                        <p class="font-bold texto-principal mb-1">Machos (3)</p>
+                        <p class="font-mono texto-suave leading-relaxed">6505, 6507, 6508</p>
+                        <p class="text-[10.5px] text-marca-naranja mt-1">Nota: salto en #6506</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hidden sm:block overflow-x-auto">
+                <table class="w-full text-left border-collapse text-[13px]">
+                  <thead>
+                    <tr class="border-b borde-suave text-[11px] uppercase tracking-wider texto-suave">
+                      <th class="py-3 px-3">Arete</th><th class="py-3 px-3">Nombre</th><th class="py-3 px-3 text-right">Litros</th>
+                      <th class="py-3 px-3">Nivel</th><th class="py-3 px-3 text-center">Peso Ref.</th><th class="py-3 px-3">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="herdTableBody"></tbody>
+                </table>
+              </div>
+              <div id="herdCardsMobile" class="sm:hidden space-y-2.5"></div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 5: APROBACIONES -->
+          <section id="admin-view-aprobaciones" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Aprobaciones</h2>
+                  <p class="text-[13px] texto-suave mt-1.5">Ningún registro se modifica sin autorización explícita de administración.</p>
+                </div>
+                <button onclick="populateCorrectionSelect(); openModal('reportErrorModal');" class="btn-suave px-4 py-2.5 rounded-full text-[12.5px] font-semibold cursor-pointer">+ Nueva Solicitud</button>
+              </div>
+              <div id="correctionsListContainer" class="space-y-3.5"></div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 6: AUDITORÍA -->
+          <section id="admin-view-auditoria" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-5">
+              <div>
+                <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Auditoría Inmutable</h2>
+                <p class="text-[13px] texto-suave mt-1.5">Historial cronológico de cargas, aprobaciones, descargas y seguridad en servidor.</p>
+              </div>
+              <div id="auditLogContainer" class="space-y-2.5"></div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 7: RESUMEN MULTIPÁGINA (TÍTULO LIMPIO) -->
+          <section id="admin-view-planillas" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio py-2 flex flex-wrap items-center justify-between gap-4 no-print">
+              <div>
+                <h2 class="titulo-geo text-2xl sm:text-3xl font-black texto-principal leading-none">Resumen Multipágina</h2>
+                <p class="text-[12.5px] texto-suave mt-1.5">Previsualiza las 4 hojas A4 completas con todos los datos y estadísticas alineadas antes de presionar <strong>Guardar como PDF...</strong>.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="previewTabResumen" onclick="switchPdfPreviewMode('resumen')" class="btn-primario px-4 py-2 rounded-full text-[12px] font-bold cursor-pointer">Resumen (4 Págs)</button>
+                <button type="button" id="previewTabPlanilla" onclick="switchPdfPreviewMode('planilla')" class="btn-suave px-4 py-2 rounded-full text-[12px] font-bold cursor-pointer">Planilla en Blanco</button>
+                <button id="btnSaveFullReportPdf" onclick="openSaveAsPdfModal(pdfSaveState.type)" class="btn-primario px-5 py-2.5 rounded-full text-[12.5px] font-bold flex items-center gap-2 cursor-pointer">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Guardar como PDF...</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="multiPagePreviewContainer" class="space-y-6 max-w-4xl mx-auto"></div>
+
+            <div id="printableContingencySheet" class="hidden max-w-4xl mx-auto bg-white text-black rounded-md p-5 sm:p-10 space-y-6">
+              <div class="flex flex-wrap items-start justify-between border-b border-black pb-4 gap-4">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500">AGRO FINCA LOS OLIVOS · FORMATO DE CONTINGENCIA</p>
+                  <h3 class="titulo-geo text-xl font-black text-black mt-1">Planilla Diaria de Ordeño, Quesería y Pesaje</h3>
+                </div>
+                <div class="text-[11.5px] space-y-1 text-right">
+                  <p><strong>Fecha:</strong> ____ / ____ / 2026</p>
+                  <p><strong>Turno:</strong> [ ] AM &nbsp; [ ] PM</p>
+                  <p><strong>Operador:</strong> ______________________</p>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <h4 class="text-[11px] font-bold uppercase tracking-widest text-black mb-2">1. Control de Producción de Leche y Queso</h4>
+                <table class="w-full border-collapse border-t border-b border-black text-[11.5px]">
+                  <thead>
+                    <tr class="border-b border-black">
+                      <th class="py-2 px-2 text-left">Día</th><th class="py-2 px-2">Fecha</th><th class="py-2 px-2">Vacas</th>
+                      <th class="py-2 px-2">Litros</th><th class="py-2 px-2">Queso (Kg)</th><th class="py-2 px-2">Salida</th><th class="py-2 px-2">Responsable</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-neutral-300">
+                    <tr><td class="py-2.5 px-2 font-bold">Viernes</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Sábado</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Domingo</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Lunes</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Martes</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Miércoles</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="py-2.5 px-2 font-bold">Jueves</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h4 class="text-[11px] font-bold uppercase tracking-widest text-black mb-2">2. Lista Oficial de Pesaje Individual (Censo Activo 27/11/26)</h4>
+                <div id="printableCowChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-[11px]"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-10 pt-8 text-[11px] text-center">
+                <div class="border-t border-black pt-2">Firma del Operador de Campo</div>
+                <div class="border-t border-black pt-2">Verificación de Administración</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECCIÓN 8: SISTEMA (EXCLUSIVO acke.dev) -->
+          <section id="admin-view-sistema" class="hidden space-y-6 transicion-vista scroll-mt-24">
+            <div class="panel-vidrio p-4 sm:p-6 space-y-6">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-marca-naranja text-white text-[11px] font-bold mb-2">Acceso Técnico Exclusivo</span>
+                <h2 class="titulo-geo text-2xl sm:text-3xl font-bold texto-principal leading-none">Sistema, Seguridad e Integraciones</h2>
+                <p class="text-[13px] texto-suave mt-1.5">Gestión multi-navegador (SQLite), Gemini 3.5 Flash, WhatsApp Cloud API y Gmail SMTP.</p>
+              </div>
+
+              <!-- PANEL DE INTEGRACIONES EN VIVO (GEMINI 3.5 FLASH · WHATSAPP · GMAIL) -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="subtarjeta-vidrio p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-bold text-[13.5px] texto-principal">Gemini 3.5 Flash API</p>
+                    <span id="geminiKeyStatusBadge" class="px-2.5 py-0.5 rounded-full bg-white/15 texto-suave text-[10px] font-bold">Verificando</span>
+                  </div>
+                  <p id="geminiIntegrationDetail" class="text-[11.5px] texto-suave">Modelo activo en servidor para escáner de fotos y chatbot.</p>
+                </div>
+
+                <div class="subtarjeta-vidrio p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-bold text-[13.5px] texto-principal">WhatsApp Cloud API</p>
+                    <span id="waApiStatusBadge" class="px-2.5 py-0.5 rounded-full bg-white/15 texto-suave text-[10px] font-bold">Verificando</span>
+                  </div>
+                  <p id="waIntegrationDetail" class="text-[11.5px] texto-suave">Si no está configurado, se usa Gmail automáticamente.</p>
+                  <button type="button" onclick="testWhatsappIntegration()" class="btn-suave px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer">Probar WhatsApp</button>
+                </div>
+
+                <div class="subtarjeta-vidrio p-4 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-bold text-[13.5px] texto-principal">Alertas Gmail SMTP</p>
+                    <span id="gmailStatusBadge" class="px-2.5 py-0.5 rounded-full bg-white/15 texto-suave text-[10px] font-bold">Verificando</span>
+                  </div>
+                  <p id="gmailIntegrationDetail" class="text-[11.5px] texto-suave">Destino configurado en el servidor (.env).</p>
+                  <button type="button" onclick="testGmailIntegration()" class="btn-primario px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer">Probar Gmail</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Sincronización CSV -->
+                <div class="subtarjeta-vidrio p-4 space-y-4">
+                  <div>
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Hojas de Google (CSV) y Exportación</h3>
+                    <p class="text-[12px] texto-suave mt-0.5">Exporta respaldo CSV o sincroniza desde un enlace HTTPS publicado.</p>
+                  </div>
+                  <input type="url" id="sheetCheeseUrl" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="campo-ui w-full rounded-full px-4 py-2.5 text-[12.5px] outline-none" />
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="syncGoogleSheetCSV()" class="btn-primario flex-1 py-2.5 px-4 rounded-full font-bold text-[12.5px] cursor-pointer">Sincronizar Datos</button>
+                    <button onclick="exportCheeseCSV()" class="btn-suave px-4 py-2.5 rounded-full font-semibold text-[12px] cursor-pointer">CSV Queso</button>
+                    <button onclick="exportHerdCSV()" class="btn-suave px-4 py-2.5 rounded-full font-semibold text-[12px] cursor-pointer">CSV Vacas</button>
+                  </div>
+                </div>
+
+                <!-- Crear Usuarios Multi-Navegador (SQLite) -->
+                <div class="subtarjeta-vidrio p-4 space-y-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 class="titulo-geo text-lg font-bold texto-principal">Crear Usuario (Base Central SQLite)</h3>
+                      <p class="text-[12px] texto-suave mt-0.5">Las cuentas creadas aquí funcionan en <strong>cualquier navegador o celular</strong>.</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-rosa-300 text-[#16050D] text-[10.5px] font-black shrink-0">Solo acke.dev</span>
+                  </div>
+
+                  <form id="devCreateUserForm" onsubmit="handleCreateSecureUser(event)" class="space-y-3" autocomplete="off">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label for="newUserFullName" class="block text-[11px] font-semibold texto-suave mb-1">Nombre completo</label>
+                        <input type="text" id="newUserFullName" required placeholder="Ej. María Pérez" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-semibold outline-none" />
+                      </div>
+                      <div>
+                        <label for="newUserUsername" class="block text-[11px] font-semibold texto-suave mb-1">Usuario (sin espacios)</label>
+                        <input type="text" id="newUserUsername" required placeholder="Ej. maria.campo" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-mono outline-none" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label for="newUserRole" class="block text-[11px] font-semibold texto-suave mb-1">Rol asignado</label>
+                        <select id="newUserRole" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-semibold outline-none cursor-pointer">
+                          <option value="operator">Operador de Campo</option>
+                          <option value="admin">Administrador</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="newUserStatus" class="block text-[11px] font-semibold texto-suave mb-1">Estado inicial</label>
+                        <select id="newUserStatus" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-semibold outline-none cursor-pointer">
+                          <option value="active">Validado (Activo)</option>
+                          <option value="pending">Pendiente de Validación</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label for="newUserPassword" class="block text-[11px] font-semibold texto-suave mb-1">Contraseña (mín. 8 car., letras y números)</label>
+                        <input type="text" id="newUserPassword" required oninput="updateNewPasswordStrength()" placeholder="Ej. Finca2026*" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-mono outline-none" />
+                      </div>
+                      <div>
+                        <label for="newUserPasswordConfirm" class="block text-[11px] font-semibold texto-suave mb-1">Confirmar contraseña</label>
+                        <input type="text" id="newUserPasswordConfirm" required placeholder="Repite la contraseña" class="campo-ui w-full rounded-full px-3.5 py-2 text-[12.5px] font-mono outline-none" />
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                      <span id="newUserPwdStrength" class="texto-suave">Mínimo 8 caracteres con al menos una letra y un número.</span>
+                      <button type="button" onclick="generateStrongUserPassword()" class="btn-suave px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer">Generar clave segura</button>
+                    </div>
+
+                    <p id="devCreateUserFeedback" class="hidden text-[12px] font-bold text-rosa-300 px-1"></p>
+
+                    <button type="submit" class="btn-primario w-full py-2.5 px-4 rounded-full font-bold text-[12.5px] cursor-pointer">Crear Usuario en Servidor</button>
+                  </form>
+                </div>
+              </div>
+
+              <!-- ESCUDO DE SEGURIDAD Y ENLACES TEMPORALES -->
+              <div class="subtarjeta-vidrio p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Escudo de Seguridad Activo</h3>
+                    <p class="text-[12px] texto-suave mt-0.5">Hash scrypt en servidor, cookies HttpOnly firmadas, token CSRF, validación de firma binaria de archivos y enlaces HMAC temporales.</p>
+                  </div>
+                  <button type="button" onclick="createExpiringLink('Planilla_AgroNest_Finca.pdf')" class="btn-primario px-4 py-2 rounded-full text-[12px] font-bold cursor-pointer">Generar Enlace (15 min)</button>
+                </div>
+                <div id="securityStatusGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]"></div>
+                <div id="expiringLinksList" class="space-y-1.5 text-[12px]"></div>
+              </div>
+
+              <!-- CONFIGURACIÓN GEMINI 3.5 FLASH EN SERVIDOR + DISCREPANCIAS -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="subtarjeta-vidrio p-4 space-y-3.5">
+                  <div>
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Configuración Gemini 3.5 Flash (Servidor)</h3>
+                    <p class="text-[12px] texto-suave mt-0.5">La clave nunca se guarda en el navegador ni en el HTML: se envía cifrada al servidor y se recomienda fijarla en <code class="font-mono">.env</code>.</p>
+                  </div>
+                  <div class="space-y-2.5">
+                    <input type="password" id="devGeminiApiKey" placeholder="AIza... (opcional si ya está en .env)" class="campo-ui w-full rounded-full px-4 py-2.5 text-[12.5px] font-mono outline-none" />
+                    <div class="flex flex-wrap gap-2">
+                      <select id="devGeminiModel" class="campo-ui flex-1 rounded-full px-3.5 py-2 text-[12px] font-semibold outline-none cursor-pointer">
+                        <option value="gemini-3.5-flash">gemini-3.5-flash (Recomendado · Visión y Chat)</option>
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (Alternativo)</option>
+                      </select>
+                      <button type="button" onclick="saveGeminiApiKeySession()" class="btn-primario px-4 py-2 rounded-full text-[12px] font-bold cursor-pointer">Guardar en Servidor</button>
+                      <button type="button" onclick="clearGeminiApiKeySession()" class="btn-suave px-3.5 py-2 rounded-full text-[12px] font-semibold cursor-pointer">Restaurar .env</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="subtarjeta-vidrio p-4 space-y-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 class="titulo-geo text-lg font-bold texto-principal">Discrepancias Recibidas (Escáner)</h3>
+                      <p class="text-[12px] texto-suave mt-0.5">Alertas registradas cuando una foto escaneada difiere de la base de datos.</p>
+                    </div>
+                    <span id="devDiscrepancyCountBadge" class="px-2.5 py-0.5 rounded-full bg-rosa-300 text-[#16050D] text-[10.5px] font-black">0 pendientes</span>
+                  </div>
+                  <div id="devDiscrepancyInbox" class="space-y-2 max-h-52 overflow-y-auto pr-1 text-[12px]"></div>
+                </div>
+              </div>
+
+              <!-- DIRECTORIO DE USUARIOS -->
+              <div class="subtarjeta-vidrio p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Directorio y Validación de Usuarios</h3>
+                    <p class="text-[12px] texto-suave mt-0.5">Sincronizado en tiempo real con SQLite. Suspender revoca las sesiones activas al instante.</p>
+                  </div>
+                  <span id="devUsersCountBadge" class="px-3 py-1 rounded-full btn-suave text-[11.5px] font-bold">0 usuarios</span>
+                </div>
+                <div id="devUsersDirectoryList" class="space-y-2.5 text-[12.5px]"></div>
+              </div>
+
+              <!-- ACTIVIDAD DE USUARIOS -->
+              <div class="subtarjeta-vidrio p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="titulo-geo text-lg font-bold texto-principal">Actividad Detallada de Usuarios</h3>
+                    <p class="text-[12px] texto-suave mt-0.5">Registro centralizado de accesos, operaciones y eventos de seguridad.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="activityUserFilter" onchange="renderUserActivityMonitor()" class="campo-ui rounded-full px-3.5 py-1.5 text-[11.5px] font-bold outline-none cursor-pointer">
+                      <option value="ALL">Todos los usuarios</option>
+                    </select>
+                    <select id="activityCategoryFilter" onchange="renderUserActivityMonitor()" class="campo-ui rounded-full px-3.5 py-1.5 text-[11.5px] font-bold outline-none cursor-pointer">
+                      <option value="ALL">Todas las acciones</option>
+                      <option value="SESION">Sesiones</option>
+                      <option value="NAVEGACION">Navegación</option>
+                      <option value="OPERACION">Quesería y Campo</option>
+                      <option value="SEGURIDAD">Seguridad y Usuarios</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="userActivityMonitorList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- DOCK INFERIOR MÓVIL (CON SAFE AREA) -->
+    <nav id="mobileBottomDock" class="md:hidden fixed bottom-3 left-3 right-3 z-50 rail-vidrio text-white rounded-full px-2 py-1.5 flex items-center justify-around no-print">
+      <button onclick="switchAdminView('overview', true)" data-mobile-tab="overview" class="flex flex-col items-center justify-center w-12 h-11 rounded-full bg-white text-black transition">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span class="text-[9.5px] font-bold leading-none mt-0.5">Inicio</span>
+      </button>
+      <button onclick="switchAdminView('mensual', true)" data-mobile-tab="mensual" class="flex flex-col items-center justify-center w-12 h-11 rounded-full text-white/75 hover:text-white transition">
+        <i data-lucide="pie-chart" class="w-4 h-4"></i>
+        <span class="text-[9.5px] font-semibold leading-none mt-0.5">Mes</span>
+      </button>
+      <button onclick="switchAdminView('escaner', true)" data-mobile-tab="escaner" class="flex items-center justify-center w-12 h-12 -my-1 rounded-full bg-marca-naranja text-white active:scale-95 transition" title="AgroNest IA">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+      </button>
+      <button onclick="switchAdminView('rebano', true)" data-mobile-tab="rebano" class="flex flex-col items-center justify-center w-12 h-11 rounded-full text-white/75 hover:text-white transition">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <span class="text-[9.5px] font-semibold leading-none mt-0.5">Vacas</span>
+      </button>
+      <button onclick="openMobileMoreSheet()" class="relative flex flex-col items-center justify-center w-12 h-11 rounded-full text-white/75 hover:text-white transition">
+        <i data-lucide="menu" class="w-4 h-4"></i>
+        <span id="mobileDockPendingDot" class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-marca-naranja"></span>
+        <span class="text-[9.5px] font-semibold leading-none mt-0.5">Más</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MENÚ MÓVIL -->
+  <div id="mobileMoreSheet" onclick="if(event.target===this) closeMobileMoreSheet()" class="fixed inset-0 z-[70] hidden items-end justify-center bg-black/60 p-3 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-5 space-y-4 transicion-vista max-h-[85dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b borde-suave">
+        <h3 class="titulo-geo text-lg font-bold texto-principal">Menú</h3>
+        <button onclick="closeMobileMoreSheet()" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="switchAdminView('queseria', true)" class="subtarjeta-vidrio p-3.5 text-left"><i data-lucide="bar-chart-3" class="w-4 h-4 texto-principal mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">Quesería</p></button>
+        <button onclick="switchAdminView('calcqueso', true)" class="subtarjeta-vidrio p-3.5 text-left"><i data-lucide="calculator" class="w-4 h-4 text-marca-naranja mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">Calc. Quesera</p></button>
+        <button onclick="switchAdminView('escaner', true)" class="subtarjeta-vidrio p-3.5 text-left"><i data-lucide="sparkles" class="w-4 h-4 text-rosa-300 mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">AgroNest IA</p></button>
+        <button onclick="switchAdminView('aprobaciones', true)" class="subtarjeta-vidrio p-3.5 text-left relative">
+          <span id="mobileMorePendingBadge" class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-marca-naranja text-white text-[10px] font-bold">3</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-marca-naranja mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">Aprobaciones</p>
+        </button>
+        <button onclick="switchAdminView('auditoria', true)" class="subtarjeta-vidrio p-3.5 text-left"><i data-lucide="shield-check" class="w-4 h-4 texto-principal mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">Auditoría</p></button>
+        <button onclick="generatePlanillaPDFNow()" class="subtarjeta-vidrio p-3.5 text-left"><i data-lucide="file-down" class="w-4 h-4 text-marca-acero mb-1.5"></i><p class="font-semibold text-[13px] texto-principal">Resumen PDF</p></button>
+        <button onclick="closeMobileMoreSheet(); openWhatsappModal('diario');" class="col-span-2 subtarjeta-vidrio p-3.5 text-left"><div class="flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-rosa-300"></i><p class="font-semibold text-[13px] texto-principal">Alertas WhatsApp / Gmail</p></div></button>
+        <button onclick="switchAdminView('sistema', true)" id="mobileSistemaBtn" class="hidden col-span-2 subtarjeta-vidrio p-3.5 text-left"><div class="flex items-center gap-2"><i data-lucide="terminal" class="w-4 h-4 text-marca-naranja"></i><p class="font-semibold text-[13px] texto-principal">Sistema (Programador)</p></div></button>
+      </div>
+      <div class="pt-2 border-t borde-suave flex gap-2">
+        <button onclick="closeMobileMoreSheet(); openFinancialModal();" class="btn-suave flex-1 py-2.5 px-3 rounded-full text-[12px] font-semibold">Precio y Costos</button>
+        <button onclick="closeMobileMoreSheet(); logoutUser();" class="py-2.5 px-4 rounded-full bg-marca-naranja text-white text-[12px] font-bold">Salir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 3. ENTORNO EXCLUSIVO DE OPERADOR DE CAMPO                               -->
+  <!-- ======================================================================= -->
+  <div id="operatorAppShell" class="hidden max-w-xl mx-auto px-3 sm:px-4 py-5 sm:py-10 space-y-5 no-print transicion-vista">
+    <div class="panel-vidrio p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-full bg-white/95 flex items-center justify-center p-1.5 shrink-0">
+          <img src="./logo.png" alt="AgroNest Finca" class="w-full h-full object-contain" />
+        </span>
+        <div>
+          <p id="operatorWelcomeName" class="titulo-geo text-base sm:text-lg font-bold texto-principal leading-none">Carga Diaria</p>
+          <p class="text-[11.5px] texto-suave mt-1">AgroNest Finca · Registro y Quesería</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" aria-label="Cambiar tema">
+          <i data-lucide="moon" class="theme-icon-moon w-4 h-4"></i>
+          <i data-lucide="sun" class="theme-icon-sun hidden w-4 h-4 text-marca-naranja"></i>
+        </button>
+        <button onclick="logoutUser()" class="btn-primario px-4 py-2 rounded-full text-[12px] font-bold cursor-pointer">Salir</button>
+      </div>
+    </div>
+
+    <div class="panel-vidrio p-1.5 rounded-full grid grid-cols-3 gap-1.5 max-w-2xl mx-auto">
+      <button type="button" id="opTabBtnRegistro" onclick="switchOperatorTab('registro')" class="py-2.5 px-2.5 rounded-full text-[12px] font-bold btn-primario flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i><span class="truncate">Registro</span>
+      </button>
+      <button type="button" id="opTabBtnCalcQueso" onclick="switchOperatorTab('calcqueso')" class="py-2.5 px-2.5 rounded-full text-[12px] font-semibold texto-suave flex items-center justify-center gap-1.5 cursor-pointer transition">
+        <i data-lucide="calculator" class="w-4 h-4 text-rosa-300 shrink-0"></i><span class="truncate">Calc.</span>
+      </button>
+      <button type="button" id="opTabBtnEscaner" onclick="switchOperatorTab('escaner')" class="py-2.5 px-2.5 rounded-full text-[12px] font-semibold texto-suave flex items-center justify-center gap-1.5 cursor-pointer transition">
+        <i data-lucide="sparkles" class="w-4 h-4 text-rosa-300 shrink-0"></i><span class="truncate">AgroNest IA</span>
+      </button>
+    </div>
+
+    <div id="operator-view-registro" class="space-y-5">
+      <form id="operatorEntryForm" onsubmit="submitOperatorEntry(event)" class="panel-vidrio p-5 sm:p-7 space-y-5">
+        <div>
+          <h2 class="titulo-geo text-xl sm:text-2xl font-bold texto-principal">Registrar Jornada</h2>
+          <p class="text-[12.5px] texto-suave mt-1">Los datos se guardan directo en el servidor con tu usuario y hora exacta.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Fecha de Ordeño</label><input type="date" id="opDate" required class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-semibold outline-none" /></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Turno</label><select id="opShift" class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-semibold outline-none"><option value="AM">Mañana (AM)</option><option value="PM">Tarde (PM)</option></select></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Vacas Ordeñadas</label><input type="number" inputmode="numeric" id="opCows" min="1" max="500" value="19" required class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-bold outline-none" /></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Litros de Leche</label><input type="number" inputmode="decimal" step="0.5" id="opMilk" min="5" max="5000" placeholder="Ej. 100" required class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-bold outline-none" /></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Peso del Queso (Kg)</label><input type="number" inputmode="decimal" step="0.001" id="opCheese" min="0.5" max="1000" placeholder="Ej. 10.250" required class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-bold outline-none" /></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1.5">Responsable</label><select id="opResp" class="campo-ui w-full rounded-full px-4 py-3 text-[14px] font-semibold outline-none"><option value="Victor Sobrino">Victor Sobrino</option><option value="Sr. Jonny">Sr. Jonny</option><option value="Consumo Finca">Consumo Finca</option></select></div>
+        </div>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <button type="submit" class="btn-primario flex-1 min-w-[180px] py-3.5 px-6 rounded-full font-bold text-[14px] cursor-pointer">Guardar Registro</button>
+          <button type="button" onclick="populateCorrectionSelect(); openModal('reportErrorModal');" class="btn-suave py-3.5 px-5 rounded-full font-semibold text-[13px] cursor-pointer">Reportar Error</button>
+        </div>
+      </form>
+
+      <div id="operatorSuccessCard" class="hidden panel-vidrio p-5 border-l-4 border-marca-naranja">
+        <p class="font-bold texto-principal text-[14px]">Registro guardado en servidor</p>
+        <p id="operatorSuccessMsg" class="text-[12.5px] texto-suave mt-1"></p>
+      </div>
+    </div>
+
+    <div id="operator-view-calcqueso" class="hidden space-y-5 transicion-vista"><div id="operatorCalcMount"></div></div>
+    <div id="operator-view-escaner" class="hidden space-y-5 transicion-vista"><div id="operatorScannerMount"></div></div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MÓDULO COMPARTIDO: CALCULADORA QUESERA AGRONEST OS                      -->
+  <!-- ======================================================================= -->
+  <div id="cheeseCalculatorStorage" class="hidden">
+    <div id="cheeseCalculatorRoot" class="max-w-3xl mx-auto space-y-7 py-1">
+      <div class="os-calc-window p-4 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#F1DFDD] shrink-0"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#EEAAC3] shrink-0"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#D86487] shrink-0"></span>
+            <span class="ml-1.5 text-[10.5px] font-bold tracking-[0.1em] uppercase text-[#F1DFDD]/55 truncate">Agro Finca Los Olivos · Quesería</span>
+          </div>
+          <span id="osCalcCheeseTag" class="text-[11px] font-bold text-[#EEAAC3] shrink-0">Llanero · 43%</span>
+        </div>
+
+        <div class="flex items-end justify-between gap-3 min-h-[96px] sm:min-h-[120px] px-1">
+          <div class="flex items-center gap-2.5 self-start pt-1">
+            <button type="button" id="osModeBtnQueso" onclick="setOsCalcMode('queseria')" class="os-vertical-tab text-[#D86487] cursor-pointer">Quesería</button>
+            <button type="button" id="osModeBtnCalc" onclick="setOsCalcMode('calculo')" class="os-vertical-tab text-[#F1DFDD]/45 hover:text-[#F1DFDD] cursor-pointer">Cálculo</button>
+          </div>
+          <div class="text-right min-w-0 flex-1">
+            <p id="osCalcExpr" class="text-[12.5px] sm:text-[14px] font-bold text-[#F1DFDD]/45 tracking-wide truncate">100 LT · Llanero Semiduro</p>
+            <div class="flex items-baseline justify-end gap-2 mt-1">
+              <span id="osCalcMain" class="text-[44px] sm:text-[60px] font-black text-white leading-none tracking-tight overflow-hidden text-ellipsis whitespace-nowrap">100</span>
+              <span id="osCalcUnit" class="text-[16px] sm:text-[22px] font-bold text-[#D86487]">LT</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector rápido de queso visible en móvil -->
+        <div class="flex sm:hidden gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-os-cheese="llanero" onclick="osSelectCheese('llanero')" class="os-key-fn is-active px-3 py-2 shrink-0 cursor-pointer">Llanero</button>
+          <button type="button" data-os-cheese="mano" onclick="osSelectCheese('mano')" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">Mano</button>
+          <button type="button" data-os-cheese="telita" onclick="osSelectCheese('telita')" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">Telita</button>
+          <button type="button" data-os-cheese="duro" onclick="osSelectCheese('duro')" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">Duro</button>
+          <button type="button" data-os-cheese="fresco" onclick="osSelectCheese('fresco')" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">Fresco</button>
+          <button type="button" onclick="osSetLitersPreset(75)" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">75L</button>
+          <button type="button" onclick="osSetLitersPreset(100)" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">100L</button>
+          <button type="button" onclick="osSetLitersPreset(500)" class="os-key-fn px-3 py-2 shrink-0 cursor-pointer">500L</button>
+        </div>
+
+        <!-- Teclado adaptativo: 5 columnas en móvil, 7 en escritorio -->
+        <div class="grid grid-cols-5 sm:grid-cols-7 gap-1.5 sm:gap-2.5 pt-1">
+          <button type="button" data-os-cheese="llanero" onclick="osSelectCheese('llanero')" class="hidden sm:flex items-center justify-center os-key-fn is-active h-12 sm:h-14 cursor-pointer">Llanero</button>
+          <button type="button" onclick="osSetLitersPreset(75)" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">75L</button>
+          <button type="button" onclick="osPressDigit('7')" class="os-key-num h-12 sm:h-14 cursor-pointer">7</button>
+          <button type="button" onclick="osPressDigit('8')" class="os-key-num h-12 sm:h-14 cursor-pointer">8</button>
+          <button type="button" onclick="osPressDigit('9')" class="os-key-num h-12 sm:h-14 cursor-pointer">9</button>
+          <button type="button" onclick="osPressOp('/')" class="os-key-op h-12 sm:h-14 cursor-pointer">÷</button>
+          <button type="button" onclick="osClearAll()" class="os-key-fn h-12 sm:h-14 cursor-pointer" title="Limpiar todo">AC</button>
+
+          <button type="button" data-os-cheese="mano" onclick="osSelectCheese('mano')" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">Mano</button>
+          <button type="button" onclick="osSetLitersPreset(100)" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">100L</button>
+          <button type="button" onclick="osPressDigit('4')" class="os-key-num h-12 sm:h-14 cursor-pointer">4</button>
+          <button type="button" onclick="osPressDigit('5')" class="os-key-num h-12 sm:h-14 cursor-pointer">5</button>
+          <button type="button" onclick="osPressDigit('6')" class="os-key-num h-12 sm:h-14 cursor-pointer">6</button>
+          <button type="button" onclick="osPressOp('*')" class="os-key-op h-12 sm:h-14 cursor-pointer">×</button>
+          <button type="button" id="osRennetToggleBtn" onclick="osToggleRennetType()" class="os-key-fn h-12 sm:h-14 cursor-pointer" title="Alternar cuajo líquido / polvo">Líq</button>
+
+          <button type="button" data-os-cheese="telita" onclick="osSelectCheese('telita')" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">Telita</button>
+          <button type="button" onclick="osSetLitersPreset(500)" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">500L</button>
+          <button type="button" onclick="osPressDigit('1')" class="os-key-num h-12 sm:h-14 cursor-pointer">1</button>
+          <button type="button" onclick="osPressDigit('2')" class="os-key-num h-12 sm:h-14 cursor-pointer">2</button>
+          <button type="button" onclick="osPressDigit('3')" class="os-key-num h-12 sm:h-14 cursor-pointer">3</button>
+          <button type="button" onclick="osPressOp('-')" class="os-key-op h-12 sm:h-14 cursor-pointer">−</button>
+          <button type="button" onclick="osPressEquals()" class="os-key-eq row-span-2 flex items-center justify-center cursor-pointer" title="Calcular">=</button>
+
+          <button type="button" data-os-cheese="duro" onclick="osSelectCheese('duro')" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">Duro</button>
+          <button type="button" data-os-cheese="fresco" onclick="osSelectCheese('fresco')" class="hidden sm:flex items-center justify-center os-key-fn h-12 sm:h-14 cursor-pointer">Fresco</button>
+          <button type="button" onclick="osPressDigit('0')" class="os-key-num h-12 sm:h-14 cursor-pointer">0</button>
+          <button type="button" onclick="osPressDot()" class="os-key-num h-12 sm:h-14 cursor-pointer">.</button>
+          <button type="button" onclick="osBackspace()" class="os-key-fn h-12 sm:h-14 text-[12px] tracking-wider cursor-pointer">DEL</button>
+          <button type="button" onclick="osPressOp('+')" class="os-key-op h-12 sm:h-14 cursor-pointer">+</button>
+        </div>
+      </div>
+
+      <div class="space-y-6 px-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-5 border-b act-stat-divider">
+          <div><p class="text-[10.5px] font-bold uppercase tracking-wider texto-suave">Queso Esperado</p><p id="osResCheeseKg" class="cifra-destacada text-2xl sm:text-3xl font-black text-rosa-400 mt-1">10.90 Kg</p></div>
+          <div><p class="text-[10.5px] font-bold uppercase tracking-wider texto-suave">Conversión</p><p id="osResRatio" class="cifra-destacada text-2xl sm:text-3xl font-black texto-principal mt-1">9.17 L/Kg</p></div>
+          <div><p class="text-[10.5px] font-bold uppercase tracking-wider texto-suave">Suero Dulce</p><p id="osResWhey" class="cifra-destacada text-2xl sm:text-3xl font-black texto-principal mt-1">88.4 Kg</p></div>
+          <div><p class="text-[10.5px] font-bold uppercase tracking-wider texto-suave">Ricota Est.</p><p id="osResRicotta" class="cifra-destacada text-2xl sm:text-3xl font-black texto-principal mt-1">4.4–5.3 Kg</p></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="osDosageHeading" class="text-[11px] font-black uppercase tracking-[0.14em] text-rosa-300">Dosificación exacta para 100 L · Queso Blanco Semiduro Llanero</p>
+            <span id="osCoveninLine" class="text-[11px] texto-suave">COVENIN Semiduro</span>
+          </div>
+
+          <div class="divide-y act-stat-divider text-[13px]">
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div><p class="font-bold texto-principal">Cloruro de Calcio (CaCl₂ polvo 0.02%)</p><p id="osDoseCaClSub" class="text-[11.5px] texto-suave">Prediluir en 206 mL de agua limpia (1:10)</p></div>
+              <span id="osDoseCaClVal" class="cifra-destacada text-xl font-black texto-principal shrink-0">20.6 g</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div><p class="font-bold texto-principal">Cuajo (dilución 1:40 en agua potable)</p><p id="osDoseRennetSub" class="text-[11.5px] texto-suave">Diluir en 600 mL de agua sin cloro</p></div>
+              <span id="osDoseRennetVal" class="cifra-destacada text-xl font-black texto-principal shrink-0">15.0 mL</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div><p class="font-bold texto-principal">Sal (NaCl sobre queso húmedo)</p><p id="osDoseSaltSub" class="text-[11.5px] texto-suave">4.15% sobre 10.90 Kg esperados</p></div>
+              <span id="osDoseSaltVal" class="cifra-destacada text-xl font-black text-rosa-400 shrink-0">452 g</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div><p class="font-bold texto-principal">Coagulación y punto de corte</p><p id="osDoseCutSub" class="text-[11.5px] texto-suave">Esperar ~30 min hasta corte firme y suero verde-amarillento.</p></div>
+              <span class="text-[12px] font-black text-rosa-300 shrink-0">~30 min</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button type="button" onclick="copyCheeseRecipeText()" class="btn-primario py-2.5 px-5 rounded-full text-[12px] font-bold flex items-center gap-2 cursor-pointer"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copiar Receta</span></button>
+          <button type="button" id="cqSendToOperatorFormBtn" onclick="sendCalcToOperatorForm()" class="hidden btn-suave py-2.5 px-5 rounded-full text-[12px] font-bold flex items-center gap-1.5 cursor-pointer"><i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-rosa-300"></i><span>Pasar a Registro</span></button>
+          <button type="button" onclick="toggleOsReportDrawer()" class="btn-suave py-2.5 px-5 rounded-full text-[12px] font-bold flex items-center gap-1.5 cursor-pointer"><i data-lucide="flag" class="w-3.5 h-3.5 text-rosa-300"></i><span>Reportar Resultado</span></button>
+        </div>
+
+        <div id="osReportDrawer" class="hidden pt-4 border-t act-stat-divider space-y-3.5">
+          <div class="grid grid-cols-2 gap-2.5 max-w-sm">
+            <button type="button" id="cqRepBtnExacto" onclick="setCqReportOutcome('exacto')" class="py-2 px-3 rounded-full text-[12px] font-bold btn-primario cursor-pointer">Fórmula Exacta</button>
+            <button type="button" id="cqRepBtnMalo" onclick="setCqReportOutcome('malo')" class="py-2 px-3 rounded-full text-[12px] font-semibold btn-suave cursor-pointer">Queso Salió Malo</button>
+          </div>
+          <div id="cqRepIssueWrap" class="hidden max-w-md">
+            <select id="cqRepIssueSelect" class="campo-ui w-full rounded-full px-4 py-2 text-[12px] font-semibold outline-none cursor-pointer">
+              <option value="Cuajada blanda o no cuajó bien">Cuajada blanda o no cuajó bien</option>
+              <option value="Exceso de merma / rendimiento muy bajo">Exceso de merma / rendimiento muy bajo</option>
+              <option value="Sabor ácido o falla de refrigeración">Sabor ácido o falla de refrigeración</option>
+              <option value="Textura seca, quebradiza o muy salada">Textura seca, quebradiza o muy salada</option>
+              <option value="Problema de hilado (Mano / Telita)">Problema de hilado (Mano / Telita)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="number" step="0.01" min="0" id="cqRepRealKg" placeholder="Peso real (Kg)" class="campo-ui rounded-full px-4 py-2 text-[12.5px] font-bold outline-none" />
+            <input type="text" id="cqRepNote" placeholder="Observación breve..." class="campo-ui sm:col-span-2 rounded-full px-4 py-2 text-[12.5px] outline-none" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="submitCheeseFormulaReport(false)" class="btn-primario py-2 px-4 rounded-full text-[12px] font-bold cursor-pointer">Guardar Reporte</button>
+            <button type="button" onclick="submitCheeseFormulaReport(true)" class="btn-suave py-2 px-4 rounded-full text-[12px] font-bold cursor-pointer">Guardar y Abrir WhatsApp</button>
+          </div>
+          <div id="cqReportsHistoryList" class="space-y-2 pt-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MÓDULO COMPARTIDO: CHATBOT INTELIGENTE Y ESCÁNER (GEMINI 3.5 FLASH)     -->
+  <!-- ======================================================================= -->
+  <div id="geminiScannerStorage" class="hidden">
+    <div id="geminiScannerRoot" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- COLUMNA IZQUIERDA: HISTORIAL DE HOJAS -->
+        <div class="lg:col-span-4 panel-vidrio p-4 sm:p-5 flex flex-col justify-between gap-4 order-2 lg:order-1">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="relative w-10 h-10 rounded-full bg-white/95 p-1.5 flex items-center justify-center shrink-0">
+                  <img src="./logo.png" alt="AgroNest IA" class="w-full h-full object-contain" />
+                  <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-rosa-400 ring-2 ring-black"></span>
+                </div>
+                <div>
+                  <p class="titulo-geo text-[14.5px] font-black texto-principal leading-none">AgroNest IA</p>
+                  <p id="scannerModePill" class="text-[11px] texto-suave mt-0.5">Gemini 3.5 Flash</p>
+                </div>
+              </div>
+              <button type="button" onclick="toggleScannerQuickTools()" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" title="Pruebas rápidas">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 texto-suave absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="scannerHistorySearch" oninput="renderScannerHistoryList()" placeholder="Buscar hoja o fecha..." class="campo-ui w-full rounded-full pl-9 pr-3.5 py-2 text-[12px] font-semibold outline-none" />
+            </div>
+
+            <div id="scannerQuickToolsBox" class="hidden subtarjeta-vidrio p-3.5 space-y-2.5 text-[11.5px]">
+              <p class="font-bold texto-principal">Pruebas de verificación</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="runSimulatedSheetScan('match')" class="btn-suave py-2 px-2.5 rounded-full text-[11px] font-bold cursor-pointer">Hoja Nueva</button>
+                <button type="button" onclick="runSimulatedSheetScan('mismatch')" class="btn-suave py-2 px-2.5 rounded-full text-[11px] font-bold cursor-pointer">Discrepancia</button>
+              </div>
+              <p class="text-[10.5px] texto-suave leading-snug">El escáner usa <strong>Gemini 3.5 Flash</strong> desde el servidor seguro para proteger la clave API.</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <p class="text-[10.5px] font-bold uppercase tracking-wider texto-suave">Hojas escaneadas</p>
+                <span id="scannerHistoryCount" class="px-2 py-0.5 rounded-full bg-rosa-300/25 text-rosa-300 text-[10px] font-black">0</span>
+              </div>
+              <div id="scannerHistoryList" class="space-y-1.5 max-h-[220px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <label for="scannerFileInput" class="btn-primario w-full py-3 px-4 rounded-full text-[12.5px] font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Tomar Foto o Subir Hoja</span>
+          </label>
+          <input type="file" id="scannerFileInput" accept="image/*,.pdf" capture="environment" onchange="handleScannerFileSelect(event)" class="hidden" />
+        </div>
+
+        <!-- COLUMNA DERECHA: ASISTENTE CONVERSACIONAL + VISIÓN GEMINI 3.5 FLASH -->
+        <div class="lg:col-span-8 panel-vidrio flex flex-col justify-between overflow-hidden min-h-[480px] max-h-[78dvh] lg:max-h-[740px] order-1 lg:order-2">
+
+          <div class="px-4 sm:px-6 py-3.5 border-b borde-suave flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative w-10 h-10 rounded-full bg-white/95 p-1.5 flex items-center justify-center shrink-0">
+                <img src="./logo.png" alt="AgroNest IA" class="w-full h-full object-contain" />
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-rosa-300 border-2 border-[#16050D]"></span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="titulo-geo text-[15.5px] font-black texto-principal leading-none truncate">Asistente y Escáner IA</h2>
+                <p id="scannerHeaderSubtitle" class="text-[11px] texto-suave mt-1 truncate">Gemini 3.5 Flash · Pregunta sobre tu finca o escanea una foto</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="scannerAnalyzeBtn" onclick="analyzeUploadedSheetWithGemini()" class="hidden btn-primario px-3.5 py-2 rounded-full text-[11.5px] font-bold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Escanear</span>
+              </button>
+              <button type="button" onclick="clearScannerConversation()" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" title="Reiniciar chat">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mensajes del chatbot -->
+          <div id="scannerScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+            <div id="scannerChatFeed" class="space-y-3 text-[13px]"></div>
+
+            <!-- Indicador de escritura -->
+            <div id="scannerTypingIndicator" class="hidden flex justify-start">
+              <div class="bg-black/5 dark:bg-white/10 texto-suave rounded-[22px] rounded-bl-sm px-4 py-2.5 text-[12px] flex items-center gap-2">
+                <span>AgroNest IA pensando</span>
+                <span class="flex items-center gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+              </div>
+            </div>
+
+            <!-- Vista previa de foto lista para escanear -->
+            <div id="scannerPreviewCard" class="hidden flex justify-end">
+              <div class="subtarjeta-vidrio p-3 rounded-[24px] rounded-br-md max-w-[300px] space-y-2 border border-rosa-300/40">
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <span id="scannerFileName" class="font-bold texto-principal truncate">hoja.jpg</span>
+                  <span id="scannerFileSize" class="texto-suave shrink-0">0 KB</span>
+                </div>
+                <div id="scannerImgPreviewWrap" class="rounded-2xl overflow-hidden bg-black/30 max-h-44 flex items-center justify-center cursor-pointer" onclick="openScannerImageZoom()">
+                  <img id="scannerImgPreview" src="" alt="Vista previa de hoja" class="max-h-44 w-auto object-contain" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="analyzeUploadedSheetWithGemini()" class="btn-primario flex-1 py-2 px-3 rounded-full text-[11.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Leer con Gemini 3.5</span>
+                  </button>
+                  <button type="button" onclick="openScannerImageZoom()" class="btn-suave py-2 px-3 rounded-full text-[11px] font-semibold cursor-pointer">Ampliar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjeta editable de verificación -->
+            <div id="scannerResultActionBox" class="hidden subtarjeta-vidrio rounded-[24px] p-4 space-y-3.5 border border-rosa-300/45">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-[11px] font-black uppercase tracking-wider text-rosa-300">Revisión de Lectura · Editable</p>
+                  <p id="scannerConfidenceText" class="text-[11px] texto-suave mt-0.5">Verifica los valores y corrige cualquier número antes de guardar.</p>
+                </div>
+                <span id="scannerVerifyStatusBadge" class="px-2.5 py-1 rounded-full text-[10.5px] font-black">Verificado</span>
+              </div>
+
+              <div id="scannerExtractedGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[12px]">
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Fecha (DD/MM/AA)</label><input type="text" id="scanEditFecha" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Día</label><input type="text" id="scanEditDia" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Vacas</label><input type="number" id="scanEditVacas" min="1" max="500" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Leche (LT)</label><input type="number" step="0.5" id="scanEditLeche" min="0" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Queso (Kg)</label><input type="number" step="0.001" id="scanEditQueso" min="0" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+                <div><label class="block text-[10px] font-bold texto-suave mb-1">Responsable</label><input type="text" id="scanEditResp" oninput="reverifyEditedScanFields()" class="campo-ui w-full rounded-full px-3 py-1.5 text-[12.5px] font-bold outline-none" /></div>
+              </div>
+
+              <p id="scannerRawOcrLine" class="hidden text-[11px] texto-suave bg-black/15 rounded-xl px-3 py-2 font-mono"></p>
+              <div id="scannerMismatchDetail" class="hidden rounded-2xl bg-rosa-700/20 border border-rosa-400/40 p-3 text-[12px] texto-principal leading-relaxed"></div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" id="scannerApplyBtn" onclick="applyScannedDataToStats()" class="btn-primario flex-1 py-2.5 px-4 rounded-full text-[12px] font-bold cursor-pointer">Confirmar y Guardar</button>
+                <button type="button" id="scannerEscalateBtn" onclick="escalateDiscrepancyToAcke(false)" class="btn-suave py-2.5 px-4 rounded-full text-[12px] font-bold cursor-pointer">Enviar a acke.dev</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sugerencias rápidas del chatbot -->
+          <div class="px-4 sm:px-5 pt-2 flex gap-1.5 overflow-x-auto border-t borde-suave">
+            <button type="button" onclick="sendQuickChatPrompt('Dame el resumen de producción actual y rendimiento promedio')" class="btn-suave px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer">Resumen actual</button>
+            <button type="button" onclick="sendQuickChatPrompt('¿Qué alertas pendientes o problemas de rendimiento tenemos?')" class="btn-suave px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer">Alertas activas</button>
+            <button type="button" onclick="sendQuickChatPrompt('¿Cuáles son las mejores vacas del último pesaje?')" class="btn-suave px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer">Vacas top</button>
+            <button type="button" onclick="sendQuickChatPrompt('¿Cuánto cuajo, cloruro y sal necesito para 100 litros de queso llanero?')" class="btn-suave px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer">Receta 100L</button>
+          </div>
+
+          <!-- Barra compositora del chat -->
+          <form onsubmit="handleScannerTextPrompt(event)" class="px-4 sm:px-5 py-3 flex items-center gap-2">
+            <div class="relative flex-1">
+              <input
+                type="text"
+                id="scannerChatInput"
+                placeholder="Pregunta sobre producción, vacas, recetas o sube una foto..."
+                class="campo-ui w-full rounded-full pl-4 pr-10 py-3 text-[13.5px] font-medium outline-none"
+              />
+              <label for="scannerFileInput" class="absolute right-2.5 top-1/2 -translate-y-1/2 texto-suave hover:text-rosa-300 transition cursor-pointer p-1" title="Adjuntar imagen o PDF">
+                <i data-lucide="paperclip" class="w-4 h-4"></i>
+              </label>
+            </div>
+            <label for="scannerFileInput" class="w-11 h-11 rounded-full bg-[#16050D] dark:bg-white text-white dark:text-[#16050D] hover:bg-rosa-700 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0" title="Tomar foto">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+            </label>
+            <button type="submit" class="w-11 h-11 rounded-full bg-[#16050D] dark:bg-rosa-300 text-white dark:text-[#16050D] hover:bg-rosa-700 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0" title="Enviar">
+              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALES -->
+  <div id="scannerZoomModal" onclick="if(event.target===this) closeModal('scannerZoomModal')" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-3xl w-full p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <p class="titulo-geo text-base font-bold texto-principal">Revisión Visual de la Hoja</p>
+        <button type="button" onclick="closeModal('scannerZoomModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="rounded-2xl overflow-auto max-h-[75dvh] bg-black/40 flex items-center justify-center p-2">
+        <img id="scannerZoomImg" src="" alt="Hoja ampliada" class="max-w-full h-auto rounded-xl" />
+      </div>
+    </div>
+  </div>
+
+  <div id="reportErrorModal" onclick="if(event.target===this) closeModal('reportErrorModal')" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-bold texto-principal">Solicitar Ajuste</h3>
+          <p class="text-[12px] texto-suave">El valor original queda protegido hasta aprobación.</p>
+        </div>
+        <button onclick="closeModal('reportErrorModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="submitCorrectionRequest(event)" class="space-y-3.5">
+        <div><label class="block text-[12px] font-medium texto-suave mb-1">Registro</label><select id="corrRecordSelect" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] font-semibold outline-none"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-[12px] font-medium texto-suave mb-1">Dato</label><select id="corrFieldSelect" class="campo-ui w-full rounded-full px-3.5 py-2.5 text-[13px] font-semibold outline-none"><option value="queso">Peso Queso (Kg)</option><option value="leche">Litros Leche</option><option value="vacas">Vacas</option></select></div>
+          <div><label class="block text-[12px] font-medium texto-suave mb-1">Nuevo valor</label><input type="number" step="0.001" id="corrNewValue" required placeholder="Ej. 9.450" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] font-bold outline-none" /></div>
+        </div>
+        <div><label class="block text-[12px] font-medium texto-suave mb-1">Motivo</label><textarea id="corrReason" rows="2" required placeholder="Explica brevemente el ajuste..." class="campo-ui w-full rounded-2xl px-4 py-2.5 text-[13px] outline-none"></textarea></div>
+        <button type="submit" class="btn-primario w-full py-3 rounded-full font-bold text-[13px] cursor-pointer">Enviar Solicitud</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="financialModal" onclick="if(event.target===this) closeModal('financialModal')" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-bold texto-principal">Precio y Costos</h3>
+          <p class="text-[12px] texto-suave">Se guarda en el servidor y recalcula para todos.</p>
+        </div>
+        <button onclick="closeModal('financialModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveFinancialSettings(event)" class="space-y-4">
+        <div><label class="block text-[12px] font-medium texto-suave mb-1">Precio por Kg de queso (USD)</label><input type="number" step="0.1" min="0.5" id="inputCheesePrice" value="5.00" required class="campo-ui w-full rounded-full px-4 py-3 text-[15px] font-bold outline-none" /></div>
+        <div><label class="block text-[12px] font-medium texto-suave mb-1">Gastos fijos mensuales (USD)</label><input type="number" step="10" min="0" id="inputFixedCosts" value="440" required class="campo-ui w-full rounded-full px-4 py-3 text-[15px] font-bold outline-none" /></div>
+        <button type="submit" class="btn-primario w-full py-3 rounded-full font-bold text-[13px] cursor-pointer">Guardar Cambios</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="whatsappModal" onclick="if(event.target===this) closeModal('whatsappModal')" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-bold texto-principal">Alertas WhatsApp y Gmail</h3>
+          <p class="text-[12px] texto-suave mt-0.5">Envía reportes por WhatsApp Cloud API o respaldo automático por Gmail.</p>
+        </div>
+        <button onclick="closeModal('whatsappModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="subtarjeta-vidrio grid grid-cols-3 gap-1.5 p-1.5 rounded-full">
+        <button onclick="setWhatsappMode('diario')" id="waModeDiario" class="py-2 rounded-full text-[12px] font-bold btn-primario cursor-pointer">Diario</button>
+        <button onclick="setWhatsappMode('mensual')" id="waModeMensual" class="py-2 rounded-full text-[12px] font-semibold texto-suave cursor-pointer">Mensual</button>
+        <button onclick="setWhatsappMode('alertas')" id="waModeAlertas" class="py-2 rounded-full text-[12px] font-semibold texto-suave cursor-pointer">Alertas</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12.5px]">
+        <label class="subtarjeta-vidrio px-4 py-2.5 flex items-center justify-between cursor-pointer"><span class="texto-principal">Incluir montos USD</span><input type="checkbox" id="waIncludeMoney" checked onchange="refreshWhatsappPreview()" class="accent-marca-naranja w-4 h-4" /></label>
+        <label class="subtarjeta-vidrio px-4 py-2.5 flex items-center justify-between cursor-pointer"><span class="texto-principal">Incluir alertas</span><input type="checkbox" id="waIncludeAlerts" checked onchange="refreshWhatsappPreview()" class="accent-marca-naranja w-4 h-4" /></label>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[12px] font-medium texto-suave mb-1">Teléfono WhatsApp destino (código país + número)</label>
+          <input type="tel" id="waPhoneNumber" placeholder="Ej. 584141234567" onchange="saveAutoWaConfig()" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] outline-none" />
+        </div>
+        <label class="subtarjeta-vidrio px-4 py-2.5 flex items-center justify-between cursor-pointer text-[12px]">
+          <span class="texto-principal font-semibold">Alertas automáticas ante cambios</span>
+          <input type="checkbox" id="waAutoAlertToggle" checked onchange="saveAutoWaConfig()" class="accent-rosa-700 w-4 h-4 cursor-pointer" />
+        </label>
+        <label class="subtarjeta-vidrio px-4 py-2.5 flex items-center justify-between cursor-pointer text-[12px]">
+          <span class="texto-principal font-semibold">Enviar a Gmail automáticamente si WhatsApp API no está activo</span>
+          <input type="checkbox" id="waEmailFallbackToggle" checked onchange="saveAutoWaConfig()" class="accent-rosa-700 w-4 h-4 cursor-pointer" />
+        </label>
+        <div class="subtarjeta-vidrio px-4 py-3 space-y-2 text-[12px]">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="texto-principal font-semibold">Cierre automático al finalizar el día (servidor)</span>
+            <input type="checkbox" id="waEodAutoToggle" checked onchange="saveAutoWaConfig()" class="accent-rosa-700 w-4 h-4 cursor-pointer" />
+          </label>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <span class="text-[11px] texto-suave">Hora de cierre diario (Venezuela)</span>
+            <input type="time" id="waEodTime" value="20:00" onchange="saveAutoWaConfig()" class="campo-ui rounded-full px-3 py-1 text-[12px] font-bold outline-none" />
+          </div>
+          <p id="waEodStatusText" class="text-[11px] texto-suave">Programado automáticamente para las 20:00 cada día.</p>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[12px] font-medium texto-suave mb-1">Vista previa</label>
+        <textarea id="waMessagePreview" rows="5" class="campo-ui w-full rounded-2xl p-3.5 text-[12.5px] font-mono leading-relaxed outline-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button onclick="sendAlertViaServer(false)" class="btn-primario flex-1 min-w-[170px] py-3 px-4 rounded-full font-bold text-[12.5px] flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Enviar vía Servidor</span>
+        </button>
+        <button onclick="launchWhatsappDirect()" class="btn-suave px-4 py-3 rounded-full font-bold text-[12.5px] cursor-pointer">Abrir WhatsApp</button>
+        <button onclick="copySummaryText()" class="btn-suave px-4 py-3 rounded-full font-semibold text-[12.5px] cursor-pointer">Copiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveAsPdfModal" onclick="if(event.target===this) closeModal('saveAsPdfModal')" class="fixed inset-0 z-[88] hidden items-center justify-center bg-black/65 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-black texto-principal">Guardar como PDF</h3>
+          <p class="text-[12px] texto-suave mt-0.5">Elige el tipo de documento y el nombre antes de guardar.</p>
+        </div>
+        <button type="button" onclick="closeModal('saveAsPdfModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="pdfTypeBtnResumen" onclick="setPdfSaveType('resumen')" class="btn-primario py-2.5 px-3 rounded-full text-[12px] font-bold cursor-pointer">Resumen Multipágina</button>
+        <button type="button" id="pdfTypeBtnPlanilla" onclick="setPdfSaveType('planilla')" class="btn-suave py-2.5 px-3 rounded-full text-[12px] font-bold cursor-pointer">Planilla Contingencia</button>
+      </div>
+      <div>
+        <label for="pdfSaveFileName" class="block text-[11.5px] font-bold texto-suave mb-1">Nombre del archivo (.pdf)</label>
+        <input type="text" id="pdfSaveFileName" value="Resumen_Multipagina_Agro_Finca_Los_Olivos.pdf" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] font-bold outline-none" />
+      </div>
+      <p id="pdfSaveDescription" class="text-[11.5px] texto-suave leading-relaxed">Incluye 4 páginas completas: balance mensual (5 semanas), tabla semanal y diaria de quesería, evolución del rebaño y pesaje del 27/11, más novedades y firmas.</p>
+      <button type="button" id="btnConfirmSaveAsPdf" onclick="executeSaveAsPdf()" class="btn-primario w-full py-3 rounded-full font-bold text-[13px] flex items-center justify-center gap-2 cursor-pointer">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        <span>Guardar como...</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="resetUserPwdModal" onclick="if(event.target===this) closeModal('resetUserPwdModal')" class="fixed inset-0 z-[88] hidden items-center justify-center bg-black/65 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-black texto-principal">Cambiar Contraseña</h3>
+          <p id="resetPwdTargetLabel" class="text-[12px] texto-suave mt-0.5">Usuario: —</p>
+        </div>
+        <button type="button" onclick="closeModal('resetUserPwdModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="submitResetUserPassword(event)" class="space-y-3.5" autocomplete="off">
+        <input type="hidden" id="resetPwdUserId" />
+        <input type="hidden" id="resetPwdUsername" />
+        <div><label for="resetPwdNew" class="block text-[11.5px] font-bold texto-suave mb-1">Nueva contraseña (mín. 8 car., letras y números)</label><input type="text" id="resetPwdNew" required placeholder="Ej. NuevaClave2026*" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] font-mono outline-none" /></div>
+        <div><label for="resetPwdConfirm" class="block text-[11.5px] font-bold texto-suave mb-1">Confirmar nueva contraseña</label><input type="text" id="resetPwdConfirm" required placeholder="Repite la contraseña" class="campo-ui w-full rounded-full px-4 py-2.5 text-[13px] font-mono outline-none" /></div>
+        <p id="resetPwdError" class="hidden text-[12px] font-bold text-rosa-300"></p>
+        <button type="submit" class="btn-primario w-full py-2.5 rounded-full font-bold text-[13px] cursor-pointer">Guardar Nueva Contraseña</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="styleStudioModal" onclick="if(event.target===this) closeModal('styleStudioModal')" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/65 p-4 no-print">
+    <div class="modal-vidrio rounded-[28px] max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="titulo-geo text-xl font-black texto-principal">Tipografía y Paleta</h3>
+          <p id="deviceModeReadout" class="text-[11.5px] texto-suave mt-0.5">Modo detectado: Escritorio</p>
+        </div>
+        <button type="button" onclick="closeModal('styleStudioModal')" class="btn-suave w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider texto-suave">Paleta de color</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-pal-opt="coffee-blush" onclick="applyPalettePreset('coffee-blush')" class="style-pal-btn btn-primario py-2.5 px-3 rounded-full text-[11.5px] font-bold flex items-center gap-2 cursor-pointer"><span class="w-3.5 h-3.5 rounded-full bg-[#D86487] shrink-0"></span><span>Coffee & Blush</span></button>
+          <button type="button" data-pal-opt="claret-pale" onclick="applyPalettePreset('claret-pale')" class="style-pal-btn btn-suave py-2.5 px-3 rounded-full text-[11.5px] font-bold flex items-center gap-2 cursor-pointer"><span class="w-3.5 h-3.5 rounded-full bg-[#76172C] shrink-0"></span><span>Claret & Pale</span></button>
+          <button type="button" data-pal-opt="obsidian-rose" onclick="applyPalettePreset('obsidian-rose')" class="style-pal-btn btn-suave py-2.5 px-3 rounded-full text-[11.5px] font-bold flex items-center gap-2 cursor-pointer"><span class="w-3.5 h-3.5 rounded-full bg-[#110D10] shrink-0"></span><span>Obsidian Rose</span></button>
+          <button type="button" data-pal-opt="cacao-crema" onclick="applyPalettePreset('cacao-crema')" class="style-pal-btn btn-suave py-2.5 px-3 rounded-full text-[11.5px] font-bold flex items-center gap-2 cursor-pointer"><span class="w-3.5 h-3.5 rounded-full bg-[#C48B8E] shrink-0"></span><span>Cacao & Crema</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
