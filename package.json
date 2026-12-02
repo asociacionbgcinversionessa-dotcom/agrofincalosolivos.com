@@ -1,0 +1,21 @@
+{
+  "name": "agronest-finca-backend-seguro",
+  "version": "2.0.0",
+  "description": "Servidor Node.js/Express blindado para AgroNest Finca (Control Lácteo, Quesería, Gemini 3.5 Flash, WhatsApp/Gmail)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.16"
+  }
+}
